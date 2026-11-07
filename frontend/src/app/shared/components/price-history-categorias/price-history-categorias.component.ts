@@ -29,14 +29,11 @@ const CATEGORIAS: CategoriaInfo[] = [
   { slug: 'ventilador',            label: 'Ventilador',      color: '#64748b' },
 ];
 
-type Modo = 'precio' | 'variacion';
-
 interface FilaResumen {
   slug: string;
   label: string;
   color: string;
   actual: number | null;
-  variacion: number | null;   // % entre el primer y el último punto del período
   componentes: number;        // componentes que forman el último punto
 }
 
@@ -58,12 +55,9 @@ export class PriceHistoryCategoriasComponent implements OnInit, OnDestroy {
   cargando      = signal(true);
   error         = signal(false);
   periodoActivo = signal<PeriodoHistorial>('1y');
-  modo          = signal<Modo>('precio');
 
-  /** Categorías elegidas. Vacío = todas ("Todos"). Por defecto, las cuatro
-   *  que más se miran y que tienen precios en un rango comparable. */
-  seleccion = signal<string[]>(['cpu', 'gpu', 'ram', 'almacenamiento']);
-  private primeraCarga = true;
+  /** Categorías elegidas. Vacío = "Todos" (una sola línea con la media global). */
+  seleccion = signal<string[]>([]);
 
   private svc    = inject(ComponenteService);
   private ngZone = inject(NgZone);
@@ -92,16 +86,12 @@ export class PriceHistoryCategoriasComponent implements OnInit, OnDestroy {
   resumen = computed<FilaResumen[]>(() =>
     this.seriesVisibles().map(s => {
       const info  = this.info(s.categoria);
-      const first = s.puntos[0];
       const last  = s.puntos[s.puntos.length - 1];
       return {
         slug: s.categoria,
         label: info.label,
         color: info.color,
         actual: last.media,
-        variacion: s.puntos.length > 1 && first.media > 0
-          ? ((last.media - first.media) / first.media) * 100
-          : null,
         componentes: last.componentes,
       };
     }),
@@ -127,14 +117,6 @@ export class PriceHistoryCategoriasComponent implements OnInit, OnDestroy {
         this.datos.set(res);
         this.error.set(res === null);
 
-        // Si la selección por defecto no tiene datos todavía, mejor enseñar
-        // todo que un gráfico vacío.
-        if (this.primeraCarga && res) {
-          const sel = this.seleccion();
-          const hay = res.series.some(x => x.puntos.length > 0 && sel.includes(x.categoria));
-          if (!hay) this.seleccion.set([]);
-        }
-        this.primeraCarga = false;
         this.cargando.set(false);
         setTimeout(() => this.renderChart(), 0);
       });
@@ -144,12 +126,6 @@ export class PriceHistoryCategoriasComponent implements OnInit, OnDestroy {
     if (p === this.periodoActivo()) return;
     this.periodoActivo.set(p);
     this.cargar();
-  }
-
-  setModo(m: Modo) {
-    if (m === this.modo()) return;
-    this.modo.set(m);
-    this.renderChart();
   }
 
   seleccionarTodos() {
@@ -197,7 +173,6 @@ export class PriceHistoryCategoriasComponent implements OnInit, OnDestroy {
     if (!el) return;
 
     const token = ++this.renderToken;
-    const porcentaje = this.modo() === 'variacion';
 
     // Eje X común: todos los meses presentes en alguna serie. Así cada serie
     // tiene un valor (o null) por mes y el tooltip compartido cuadra.
@@ -206,14 +181,13 @@ export class PriceHistoryCategoriasComponent implements OnInit, OnDestroy {
 
     const apexSeries = series.map(s => {
       const porMes = new Map(s.puntos.map(p => [p.periodo, p]));
-      const base   = s.puntos[0].media;
       return {
         name:  this.info(s.categoria).label,
         color: this.info(s.categoria).color,
         data:  meses.map((m, i) => {
           const p = porMes.get(m);
           if (!p) return { x: xs[i], y: null as number | null };
-          return { x: xs[i], y: porcentaje ? ((p.media - base) / base) * 100 : p.media };
+          return { x: xs[i], y: p.media };
         }),
       };
     });
@@ -227,7 +201,7 @@ export class PriceHistoryCategoriasComponent implements OnInit, OnDestroy {
     const isDark = document.documentElement.classList.contains('dark') ||
       surface.startsWith('#1') || surface.startsWith('#0');
 
-    const fmtY = (v: number) => porcentaje ? this.formatPct(v, 0) : this.formatPrecio(v, 0);
+    const fmtY = (v: number) => this.formatPrecio(v, 0);
 
     const options: ApexCharts.ApexOptions = {
       series: apexSeries,
@@ -270,9 +244,6 @@ export class PriceHistoryCategoriasComponent implements OnInit, OnDestroy {
         yaxis: { lines: { show: true } },
         padding: { top: 0, right: 16, bottom: 0, left: 0 },
       },
-      annotations: porcentaje
-        ? { yaxis: [{ y: 0, borderColor, strokeDashArray: 4, borderWidth: 1 }] }
-        : {},
       legend: { show: false },
       tooltip: {
         shared: true,
@@ -330,12 +301,6 @@ export class PriceHistoryCategoriasComponent implements OnInit, OnDestroy {
       style: 'currency', currency: 'EUR',
       minimumFractionDigits: decimales, maximumFractionDigits: decimales,
     });
-  }
-
-  formatPct(v: number | null, decimales = 1): string {
-    if (v === null || v === undefined) return '—';
-    const signo = v > 0 ? '+' : '';
-    return `${signo}${v.toLocaleString('es-ES', { minimumFractionDigits: decimales, maximumFractionDigits: decimales })}%`;
   }
 
   private formatPeriodoFromTs(ts: number): string {

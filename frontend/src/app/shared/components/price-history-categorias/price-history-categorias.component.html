@@ -13,11 +13,6 @@
         </button>
       }
     </div>
-
-    <div class="phc-grupo phc-modo" role="group" aria-label="Unidad del gráfico">
-      <button type="button" class="phc-btn" [class.activo]="modo() === 'precio'" (click)="setModo('precio')">€ medio</button>
-      <button type="button" class="phc-btn" [class.activo]="modo() === 'variacion'" (click)="setModo('variacion')">% variación</button>
-    </div>
   </div>
 
   <!-- ── Selector de categorías ── -->
@@ -66,19 +61,12 @@
           <span class="phc-fila-dot" [style.background]="r.color"></span>
           <span class="phc-fila-nombre">{{ r.label }}</span>
           <span class="phc-fila-precio">{{ formatPrecio(r.actual) }}</span>
-          <span
-            class="phc-fila-var"
-            [class.baja]="r.variacion !== null && r.variacion < -0.05"
-            [class.sube]="r.variacion !== null && r.variacion > 0.05">
-            {{ formatPct(r.variacion) }}
-          </span>
           <span class="phc-fila-n">{{ r.componentes }} comp.</span>
         </div>
       }
     </div>
     <p class="phc-nota">
-      Precio medio de los componentes de cada tipo (media mensual ponderada por días entre todas las tiendas).
-      La variación compara el primer y el último mes del período.
+      Precio medio de los componentes (media mensual ponderada por días entre todas las tiendas).
     </p>
   }
 </div>

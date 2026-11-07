@@ -167,17 +167,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.phc-fila-var {
-  min-width: 56px;
-  text-align: right;
-  color: var(--text-muted);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-
-  &.baja { color: #22c55e; }   // más barato = bueno para el comprador
-  &.sube { color: #ef4444; }
-}
-
 .phc-fila-n {
   min-width: 52px;
   text-align: right;

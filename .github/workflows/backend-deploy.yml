@@ -10,8 +10,8 @@ on:
   workflow_dispatch:
 
 env:
-  REGISTRY: masterbuildregistry.azurecr.io
-  IMAGE_NAME: masterbuild-backend
+  REGISTRY: ghcr.io
+  IMAGE_NAME: noemmang/masterbuild-backend # GHCR exige minúsculas
   RESOURCE_GROUP: infrastructure-rg
   CONTAINER_APP: masterbuild-backend
   CONTAINER_JOB: masterbuild-scraping-diario
@@ -19,19 +19,27 @@ env:
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
-    name: Build image, push a ACR y desplegar
+    name: Build image, push a GHCR y desplegar
+
+    permissions:
+      contents: read
+      packages: write # necesario para publicar en GHCR
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Login en GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Login en Azure
         uses: azure/login@v2
         with:
           creds: ${{ secrets.AZURE_CREDENTIALS }}
-
-      - name: Login en Azure Container Registry
-        run: az acr login --name masterbuildregistry
 
       - name: Build y push de la imagen
         working-directory: backend
@@ -50,6 +58,8 @@ jobs:
       # tag) y además actualiza "latest". Container App y el Job usan
       # ambos el tag con el sha, no "latest", para que cada despliegue
       # sea explícito y reproducible.
+      # El paquete en GHCR debe ser público para que Azure lo descargue
+      # sin credenciales.
 
       - name: Actualizar Container App (backend)
         run: |

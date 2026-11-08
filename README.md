@@ -114,7 +114,7 @@ Cada tienda tiene su propio scraper, que implementa una interfaz común (`Scrape
 
 * 🪟 **Azure Static Web Apps** — frontend
 * 📦 **Azure Container Apps** — backend, y **Container Apps Job** para el scraping diario
-* 🗃️ **Azure Container Registry** — imágenes del backend
+* 🗃️ **GitHub Container Registry (GHCR)** — imágenes del backend
 * 🚀 **GitHub Actions** — CI/CD
 * 🌍 **Cloudflare** — dominio propio
 
@@ -229,7 +229,7 @@ Hay dos workflows de GitHub Actions:
 
 1. 🪟 **Frontend** — en cada push a `main` construye la SPA y la publica en **Azure Static Web Apps**. En las pull requests crea un entorno de previsualización.
 2. 🐳 **Backend** — en cada push a `main` que toque `backend/`:
-   * Construye la imagen Docker y la publica en **Azure Container Registry** con dos etiquetas: `latest` y el hash del commit.
+   * Construye la imagen Docker y la publica en **GitHub Container Registry (GHCR)** con dos etiquetas: `latest` y el hash del commit.
    * Actualiza la **Container App** y el **Job** del scraping con la etiqueta del commit, no con `latest`, para que cada despliegue sea explícito y reproducible.
 
 El `Dockerfile` aborta la construcción si la imagen base trae una versión de PHP sin parchear, para no desplegar nunca una imagen vulnerable.

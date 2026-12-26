@@ -96,7 +96,7 @@ Cada tienda tiene su propio scraper, que implementa una interfaz común (`Scrape
 * 🟦 **TypeScript**
 * 📈 **ApexCharts** — gráficas del historial de precios
 * 🧊 **Three.js** — visor 3D de gabinetes
-* 🧪 **Vitest** y **Playwright** — pruebas unitarias y end to end
+* 🧪 **Vitest** — pruebas unitarias básicas
 
 ### ⚙️ Backend
 
@@ -132,7 +132,6 @@ masterBuild/
 │   │   ├── shared/          # componentes reutilizables (header, tarjetas,
 │   │   │                    # historial de precios, visor 3D, notificaciones)
 │   │   └── core/            # servicios, interceptor y guard de autenticación
-│   ├── e2e/                 # pruebas end to end (Playwright)
 │   └── proxy.conf.json      # proxy de /api al backend en desarrollo
 │
 ├── 🐘 backend/
@@ -256,7 +255,7 @@ La aplicación está desplegada y funcional. Hay partes que siguen evolucionando
 ### 🔮 Posibles mejoras
 
 * 🏬 Scrapers para el resto de tiendas registradas.
-* 🧪 Más pruebas automáticas del backend y del configurador de compatibilidad.
+* 🧪 Más pruebas automáticas del backend, del frontend y del configurador de compatibilidad, incluidas pruebas end to end.
 * 📄 Documentación de la API con OpenAPI.
 
 ---
